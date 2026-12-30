@@ -1,0 +1,143 @@
+# ============================================================================
+# Speediance Gym Display Dashboards for Home Assistant
+# ============================================================================
+# Choose whichever option fits your gym display best:
+#
+#   OPTION A (Recommended for Lovelace Tablets):
+#     Single custom card (`speediance-gym-display-card.js`) with built-in
+#     touch user-selection pills, general stats, muscle fatigue & calendar.
+#
+#   OPTION B (Zero Custom Cards — 100% Built-in Home Assistant Cards):
+#     Uses an `input_select.speediance_display_user` helper + conditional
+#     stacks for each user's stats and native HA Calendar card.
+#
+#   OPTION C (Full-Screen Add-on Wall Display Panel):
+#     Embeds the Speediance Manager Add-on directly in Wall Mode (`?mode=display`),
+#     including tap-to-schedule on the calendar and live user switching.
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# OPTION A: Lovelace Custom Card (copy lovelace/speediance-gym-display-card.js
+# to /config/www/ and add /local/speediance-gym-display-card.js as a resource)
+# ----------------------------------------------------------------------------
+views:
+  - title: Gym Display
+    path: gym-display
+    icon: mdi:dumbbell
+    panel: true
+    cards:
+      - type: custom:speediance-gym-display-card
+        title: Speediance Gym Monster 3
+        users:
+          - name: Alex
+            color: "#0284c7"
+            # Prefix matches your HA entity IDs (e.g. sensor.speediance_alex_workout_streak)
+            prefix: speediance_alex
+          - name: Sam
+            color: "#7c3aed"
+            prefix: speediance_sam
+
+# ----------------------------------------------------------------------------
+# OPTION B: 100% Built-in Home Assistant Cards (no custom JS needed)
+# First create a Dropdown helper in Settings -> Devices & Services -> Helpers:
+#   Entity ID: input_select.speediance_display_user
+#   Options:   ["Alex", "Sam"]
+# ----------------------------------------------------------------------------
+# views:
+#   - title: Gym Display (Native)
+#     path: gym-display-native
+#     icon: mdi:dumbbell
+#     cards:
+#       - type: entities
+#         title: Select Athlete
+#         entities:
+#           - entity: input_select.speediance_display_user
+#             name: Active User
+#
+#       # --- USER 1: ALEX ---
+#       - type: conditional
+#         conditions:
+#           - entity: input_select.speediance_display_user
+#             state: "Alex"
+#         card:
+#           type: vertical-stack
+#           cards:
+#             - type: horizontal-stack
+#               cards:
+#                 - type: tile
+#                   entity: sensor.speediance_alex_workout_streak
+#                   name: Streak
+#                   color: deep-orange
+#                 - type: tile
+#                   entity: sensor.speediance_alex_weekly_volume
+#                   name: Weekly Volume
+#                   color: blue
+#                 - type: tile
+#                   entity: sensor.speediance_alex_weekly_calories
+#                   name: Weekly kcal
+#                   color: amber
+#             - type: entities
+#               title: Alex — General Stats
+#               entities:
+#                 - binary_sensor.speediance_alex_trained_today
+#                 - sensor.speediance_alex_next_scheduled_workout
+#                 - sensor.speediance_alex_last_workout
+#                 - sensor.speediance_alex_monthly_volume
+#                 - sensor.speediance_alex_peak_muscle_fatigue
+#                 - sensor.speediance_alex_recovery_score
+#                 - button.speediance_alex_sync_now
+#             - type: calendar
+#               title: Alex — Training Calendar
+#               entities:
+#                 - calendar.speediance_alex_workouts
+#               initial_view: dayGridMonth
+#
+#       # --- USER 2: SAM ---
+#       - type: conditional
+#         conditions:
+#           - entity: input_select.speediance_display_user
+#             state: "Sam"
+#         card:
+#           type: vertical-stack
+#           cards:
+#             - type: horizontal-stack
+#               cards:
+#                 - type: tile
+#                   entity: sensor.speediance_sam_workout_streak
+#                   name: Streak
+#                   color: purple
+#                 - type: tile
+#                   entity: sensor.speediance_sam_weekly_volume
+#                   name: Weekly Volume
+#                   color: blue
+#                 - type: tile
+#                   entity: sensor.speediance_sam_weekly_calories
+#                   name: Weekly kcal
+#                   color: amber
+#             - type: entities
+#               title: Sam — General Stats
+#               entities:
+#                 - binary_sensor.speediance_sam_trained_today
+#                 - sensor.speediance_sam_next_scheduled_workout
+#                 - sensor.speediance_sam_last_workout
+#                 - sensor.speediance_sam_monthly_volume
+#                 - sensor.speediance_sam_peak_muscle_fatigue
+#                 - sensor.speediance_sam_recovery_score
+#                 - button.speediance_sam_sync_now
+#             - type: calendar
+#               title: Sam — Training Calendar
+#               entities:
+#                 - calendar.speediance_sam_workouts
+#               initial_view: dayGridMonth
+
+# ----------------------------------------------------------------------------
+# OPTION C: Full-Screen Add-on Wall Mode (replace IP with your HA host)
+# ----------------------------------------------------------------------------
+# views:
+#   - title: Gym Wall Display
+#     path: gym-wall
+#     panel: true
+#     cards:
+#       - type: iframe
+#         url: "http://homeassistant.local:8099/?mode=display"
+#         aspect_ratio: 100%

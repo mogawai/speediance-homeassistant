@@ -1,0 +1,58 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Speediance Gym Manager",
+        "description": "Choose whether to connect directly to Speediance Cloud or share the session managed by the Speediance Manager Home Assistant Add-on.",
+        "data": {
+          "connection_mode": "Connection mode"
+        }
+      },
+      "direct": {
+        "title": "Speediance Cloud Account",
+        "description": "Sign in with your Speediance email and password. Use the 'bike' or 'nano' client slot so your mobile app and Gym Monster stay signed in.",
+        "data": {
+          "email": "Speediance Email",
+          "password": "Password",
+          "region": "Server Region",
+          "unit": "Weight Unit (must match your Speediance app)",
+          "device_model": "Machine Model",
+          "device_type": "API Device Type ID (1 = Gym Monster series, 2 = Gym Pal)",
+          "client_type": "Session Client Slot",
+          "scan_interval": "Sync Interval (minutes)"
+        }
+      },
+      "addon": {
+        "title": "Connect to Speediance Manager Add-on",
+        "description": "Connect to the local Speediance Manager Add-on to share a single Speediance session slot and local cache.",
+        "data": {
+          "addon_url": "Add-on URL",
+          "addon_user_id": "Add-on User Profile ID or Name (leave blank for default user)",
+          "addon_token": "API / MCP Token (optional)",
+          "scan_interval": "Sync Interval (minutes)"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid Speediance credentials or SSO account without password set.",
+      "cannot_connect": "Unable to connect to Speediance or the local Add-on.",
+      "unknown": "Unexpected error while configuring Speediance."
+    },
+    "abort": {
+      "already_configured": "This Speediance account is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Speediance Gym Manager Options",
+        "data": {
+          "unit": "Weight Unit",
+          "device_type": "API Device Type ID",
+          "client_type": "Session Client Slot",
+          "scan_interval": "Sync Interval (minutes)"
+        }
+      }
+    }
+  }
+}

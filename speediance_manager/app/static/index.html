@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Speediance Gym Manager — Display &amp; Planner</title>
+  <link rel="stylesheet" href="./static/styles.css">
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <header class="topbar" id="app-topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">GM</span>
+        <div>
+          <strong class="brand-title">Speediance Gym Manager</strong>
+          <span class="brand-sub" id="device-badge">Gym Monster 3 · Global · kg</span>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Primary navigation">
+        <button type="button" class="nav-btn is-active" data-view="display" aria-current="page">Gym Display</button>
+        <button type="button" class="nav-btn" data-view="builder">Builder</button>
+        <button type="button" class="nav-btn" data-view="history">History</button>
+        <button type="button" class="nav-btn" data-view="library">Library</button>
+        <button type="button" class="nav-btn" data-view="settings">Settings &amp; MCP</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="status-pill" id="auth-status-pill" data-state="disconnected">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="auth-status-text">Signed out</span>
+        </span>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-kiosk-toggle" title="Toggle full-screen wall display mode">Wall Mode</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-sync">Sync</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-open-login">Sign in</button>
+      </div>
+    </header>
+
+    <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+
+    <main class="main-content">
+      <!-- VIEW: GYM DISPLAY DASHBOARD (USER SELECTION + GENERAL STATS + CALENDAR) -->
+      <section id="view-display" class="view is-active" aria-label="Gym Display Dashboard">
+        <!-- Prominent User Selection Bar -->
+        <div class="display-header card">
+          <div class="user-switcher-wrap">
+            <span class="switcher-label">Athlete</span>
+            <div id="user-switcher" class="user-switcher" role="group" aria-label="Select Speediance user"></div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-add-user">+ Add User</button>
+          </div>
+          <div class="display-clock-wrap">
+            <div class="display-clock" id="display-clock">--:--</div>
+            <div class="display-date muted" id="display-date">---</div>
+            <button type="button" class="btn btn-ghost btn-sm kiosk-only" id="btn-exit-kiosk">Exit Wall Mode</button>
+          </div>
+        </div>
+
+        <!-- Sign-in banner when selected user is unauthenticated -->
+        <section id="signed-out-banner" class="card banner-card" hidden>
+          <div>
+            <h1 id="banner-title">Connect your Speediance Account</h1>
+            <p>Sign in with this user's Speediance email and password (uses the <code>nano</code> session slot by default so your phone app and Gym Monster 3 stay logged in).</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-banner-login">Sign in to Speediance</button>
+        </section>
+
+        <!-- Two-Column Gym Display: Left = General Stats, Right = Training Calendar -->
+        <div class="display-grid">
+          <!-- LEFT: GENERAL STATS -->
+          <div class="display-col">
+            <article class="card spotlight-card" id="today-spotlight">
+              <div class="spotlight-top">
+                <span class="kpi-label" id="spotlight-kicker">Today's Training Focus</span>
+                <span class="pill-badge" id="spotlight-status">Rest Day</span>
+              </div>
+              <strong class="spotlight-title" id="spotlight-title">No workout scheduled today</strong>
+              <p class="muted" id="spotlight-sub">Tap any day on the calendar to schedule a custom workout for your Gym Monster 3.</p>
+            </article>
+
+            <div class="stats-grid">
+              <article class="card stat-tile">
+                <span class="kpi-label">Workout Streak</span>
+                <strong class="kpi-value" id="kpi-streak">0 days</strong>
+                <span class="kpi-foot" id="kpi-trained-today">Rest day so far</span>
+              </article>
+              <article class="card stat-tile">
+                <span class="kpi-label">Weekly Volume</span>
+                <strong class="kpi-value" id="kpi-week-vol">0 kg</strong>
+                <span class="kpi-foot" id="kpi-week-sessions">0 sessions · 0 min</span>
+              </article>
+              <article class="card stat-tile">
+                <span class="kpi-label">Weekly Calories</span>
+                <strong class="kpi-value" id="kpi-week-cal">0 kcal</strong>
+                <span class="kpi-foot" id="kpi-month-sessions">0 sessions this month</span>
+              </article>
+              <article class="card stat-tile">
+                <span class="kpi-label">Monthly Volume</span>
+                <strong class="kpi-value" id="kpi-month-vol">0 kg</strong>
+                <span class="kpi-foot" id="kpi-90d-sessions">0 sessions (90d)</span>
+              </article>
+              <article class="card stat-tile stat-tile-wide">
+                <span class="kpi-label">Last Completed Session</span>
+                <strong class="kpi-value kpi-value-sm" id="kpi-last-title">None yet</strong>
+                <span class="kpi-foot" id="kpi-last-meta">Sync your Speediance account to load history</span>
+              </article>
+            </div>
+
+            <article class="card">
+              <div class="card-head">
+                <h2>Readiness &amp; Muscle Fatigue</h2>
+                <span class="muted" id="recovery-badges">Recovery —</span>
+              </div>
+              <div id="fatigue-bars" class="bar-list">
+                <p class="muted">Sign in to view muscle fatigue &amp; recovery data.</p>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <h2>90-Day Consistency</h2>
+                <span class="muted" id="heatmap-summary">0 sessions</span>
+              </div>
+              <div id="activity-heatmap" class="heatmap-grid" aria-label="90-day training heatmap"></div>
+            </article>
+          </div>
+
+          <!-- RIGHT: CALENDAR & UPCOMING -->
+          <div class="display-col">
+            <article class="card calendar-card">
+              <div class="card-head">
+                <div>
+                  <h2>Training Calendar</h2>
+                  <p class="muted">Tap any day to schedule or remove a workout</p>
+                </div>
+                <div class="inline-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-cal-prev" aria-label="Previous month">&larr;</button>
+                  <strong id="cal-month-label" class="month-label">2026-12</strong>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-cal-today">Today</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-cal-next" aria-label="Next month">&rarr;</button>
+                </div>
+              </div>
+              <div class="calendar-weekdays" aria-hidden="true">
+                <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+              </div>
+              <div id="calendar-grid" class="calendar-grid"></div>
+              <div class="calendar-legend">
+                <span><i class="legend-dot legend-scheduled"></i> Scheduled</span>
+                <span><i class="legend-dot legend-completed"></i> Completed</span>
+                <span class="spacer"></span>
+                <a class="btn btn-ghost btn-sm" id="link-export-csv" href="./api/export/history.csv" download>CSV</a>
+                <a class="btn btn-ghost btn-sm" id="link-export-ics" href="./api/calendar.ics" target="_blank" rel="noopener">.ics Feed</a>
+              </div>
+            </article>
+
+            <div class="two-col-compact">
+              <article class="card">
+                <div class="card-head">
+                  <h2>Custom Workouts (<span id="dash-workouts-count">0</span>)</h2>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-new-workout-dash">+ New</button>
+                </div>
+                <div id="dash-workouts-list" class="stack-list">
+                  <p class="muted">No custom workouts loaded yet.</p>
+                </div>
+              </article>
+
+              <article class="card">
+                <div class="card-head">
+                  <h2>Personal Bests</h2>
+                  <span class="muted">All-time</span>
+                </div>
+                <div id="pr-list" class="stack-list">
+                  <p class="muted">Inspect sessions in History to cache PRs.</p>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: WORKOUT BUILDER -->
+      <section id="view-builder" class="view" hidden aria-label="Workout Builder">
+        <div class="section-head">
+          <div>
+            <h1>Custom Workout Builder</h1>
+            <p class="muted">Building for <strong id="builder-user-label">Primary User</strong> — saved workouts sync straight to your Gym Monster.</p>
+          </div>
+          <div class="inline-actions">
+            <select id="builder-load-select" aria-label="Load existing custom workout">
+              <option value="">Load existing workout...</option>
+            </select>
+            <button type="button" class="btn btn-secondary" id="btn-builder-reset">New Blank</button>
+          </div>
+        </div>
+
+        <div class="builder-layout">
+          <aside class="card builder-catalog">
+            <div class="card-head">
+              <h2>Exercise Picker</h2>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-sync-lib-builder">Sync Library</button>
+            </div>
+            <div class="filter-row">
+              <input type="search" id="builder-search" placeholder="Search exercises or muscles..." aria-label="Search exercises">
+              <select id="builder-cat-filter" aria-label="Filter by category">
+                <option value="">All Categories</option>
+              </select>
+            </div>
+            <div id="builder-catalog-list" class="catalog-scroll">
+              <p class="muted">Sign in and sync the library to browse exercises.</p>
+            </div>
+          </aside>
+
+          <div class="card builder-workspace">
+            <div class="builder-meta-row">
+              <label class="field grow">
+                <span>Workout Name</span>
+                <input type="text" id="builder-name" placeholder="e.g. Upper Push — Hypertrophy">
+              </label>
+              <div class="live-stats">
+                <div><span class="stat-k">Exercises</span><strong id="stat-ex-count">0</strong></div>
+                <div><span class="stat-k">Total Sets</span><strong id="stat-set-count">0</strong></div>
+                <div><span class="stat-k">Est. Volume</span><strong id="stat-est-vol">0 kg</strong></div>
+                <div><span class="stat-k">Est. Time</span><strong id="stat-est-time">0 min</strong></div>
+              </div>
+            </div>
+
+            <div id="builder-exercises" class="builder-exercises">
+              <div class="empty-state">
+                Pick exercises from the left panel to start building your workout.
+              </div>
+            </div>
+
+            <div class="builder-footer">
+              <button type="button" class="btn btn-danger" id="btn-builder-delete" hidden>Delete Workout</button>
+              <div class="spacer"></div>
+              <button type="button" class="btn btn-primary" id="btn-builder-save">Save to Speediance</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: HISTORY & PROGRESS -->
+      <section id="view-history" class="view" hidden aria-label="Training History">
+        <div class="section-head">
+          <div>
+            <h1>Progress &amp; Training History</h1>
+            <p class="muted">Click any session to inspect per-set resistance, power (watts), speed, and ROM.</p>
+          </div>
+          <div class="inline-actions">
+            <select id="history-range" aria-label="History window">
+              <option value="30">Last 30 days</option>
+              <option value="90" selected>Last 90 days</option>
+              <option value="180">Last 180 days</option>
+              <option value="365">Last 365 days</option>
+            </select>
+            <a class="btn btn-secondary btn-sm" id="history-csv-link" href="./api/export/history.csv" download>Download CSV</a>
+          </div>
+        </div>
+
+        <article class="card">
+          <div class="card-head">
+            <h2>Session Volume Trend</h2>
+            <span class="muted" id="chart-unit-label">kg</span>
+          </div>
+          <div id="volume-chart" class="svg-chart"></div>
+        </article>
+
+        <article class="card">
+          <div tabindex="0" role="region" aria-labelledby="history-table-caption" class="table-wrapper">
+            <table id="history-table">
+              <caption id="history-table-caption">Completed Speediance Training Sessions</caption>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Workout</th>
+                  <th>Volume</th>
+                  <th>Calories</th>
+                  <th>Duration</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody">
+                <tr><td colspan="6" class="muted">No sessions loaded yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- VIEW: EXERCISE LIBRARY -->
+      <section id="view-library" class="view" hidden aria-label="Exercise Library">
+        <div class="section-head">
+          <div>
+            <h1>Exercise Library</h1>
+            <p class="muted" id="library-meta">Search movements, star favorites, and flag avoided exercises per user.</p>
+          </div>
+          <div class="inline-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-refresh-library">Sync Full Library</button>
+          </div>
+        </div>
+
+        <article class="card">
+          <div class="filter-row">
+            <input type="search" id="lib-search" placeholder="Search by exercise or muscle group..." aria-label="Search library">
+            <select id="lib-cat-filter" aria-label="Filter library category">
+              <option value="">All Categories</option>
+            </select>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="lib-fav-only"> Favorites only
+            </label>
+          </div>
+          <div id="library-grid" class="library-grid">
+            <p class="muted">Click "Sync Full Library" after signing in to download your Speediance catalog.</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- VIEW: SETTINGS & MCP -->
+      <section id="view-settings" class="view" hidden aria-label="Settings and MCP">
+        <div class="section-head">
+          <div>
+            <h1>Settings, Users, Hardware Probe &amp; MCP</h1>
+            <p class="muted">Manage household Speediance users, Gym Monster 3 Australia settings, and Home Assistant / MCP links.</p>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <article class="card">
+            <h2>Active User &amp; Machine Settings</h2>
+            <form id="settings-form" class="form-stack">
+              <label class="field">
+                <span>Display Name</span>
+                <input type="text" id="set-name" placeholder="e.g. Alex">
+              </label>
+              <label class="field">
+                <span>Region</span>
+                <select id="set-region">
+                  <option value="Global">Global (Australia, US, UK, APAC)</option>
+                  <option value="EU">EU</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Weight Unit (must match Speediance app)</span>
+                <select id="set-unit">
+                  <option value="kg">Kilograms (kg)</option>
+                  <option value="lbs">Pounds (lbs)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Machine Model</span>
+                <select id="set-model">
+                  <option value="gym_monster_3">Gym Monster 3 / Ultra</option>
+                  <option value="gym_monster_2">Gym Monster 2</option>
+                  <option value="gym_monster_1">Gym Monster 1</option>
+                  <option value="gym_pal">Gym Pal</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>API Device Type ID</span>
+                <input type="number" id="set-device-type" min="1" max="20" value="1">
+              </label>
+              <label class="field">
+                <span>Session Client Slot</span>
+                <select id="set-client-type">
+                  <option value="nano">nano (Recommended for Add-on)</option>
+                  <option value="bike">bike (Alternative)</option>
+                  <option value="phone">phone (Signs out mobile app)</option>
+                  <option value="gym-monster">gym-monster (Signs out machine)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Timezone (IANA)</span>
+                <input type="text" id="set-timezone" value="Australia/Sydney">
+              </label>
+              <div class="inline-actions">
+                <button type="submit" class="btn btn-primary">Save Settings</button>
+                <button type="button" class="btn btn-secondary" id="btn-probe-devices">Probe Device Types (1-5)</button>
+                <button type="button" class="btn btn-danger" id="btn-logout">Sign Out</button>
+              </div>
+            </form>
+            <pre id="probe-output" class="code-box" hidden></pre>
+          </article>
+
+          <article class="card">
+            <h2>Household Profiles &amp; Home Assistant Links</h2>
+            <div id="settings-users-list" class="stack-list" style="margin-bottom:0.85rem"></div>
+            <div class="info-block">
+              <strong>Wall Display Kiosk URL</strong>
+              <code id="kiosk-url-display">http://homeassistant.local:8099/?mode=display</code>
+            </div>
+            <div class="info-block">
+              <strong>HACS Integration Add-on Bridge URL</strong>
+              <code>http://local-speediance-manager:8099</code>
+            </div>
+            <div class="info-block">
+              <strong>Streamable HTTP MCP Endpoint</strong>
+              <code id="mcp-url-display">http://homeassistant.local:8099/mcp</code>
+            </div>
+            <h3>Last Speediance API Debug Trace</h3>
+            <pre id="debug-output" class="code-box">{}</pre>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: SIGN IN (ACTIVE USER) -->
+  <dialog id="login-dialog" closedby="any" aria-labelledby="login-dialog-title">
+    <h1 id="login-dialog-title">Sign in to Speediance</h1>
+    <p class="muted">Uses the configured client slot so your mobile app and Gym Monster stay signed in.</p>
+    <form id="login-form" class="form-stack">
+      <label class="field">
+        <span>Display Name</span>
+        <input type="text" id="login-name" placeholder="e.g. Alex">
+      </label>
+      <label class="field">
+        <span>Email</span>
+        <input type="email" id="login-email" required autofocus autocomplete="username">
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input type="password" id="login-password" required autocomplete="current-password">
+      </label>
+      <div class="two-col-inline">
+        <label class="field">
+          <span>Region</span>
+          <select id="login-region">
+            <option value="Global">Global (Australia)</option>
+            <option value="EU">EU</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Client Slot</span>
+          <select id="login-client-type">
+            <option value="nano">nano (safe)</option>
+            <option value="bike">bike (safe)</option>
+            <option value="phone">phone</option>
+          </select>
+        </label>
+      </div>
+      <label class="checkbox-inline">
+        <input type="checkbox" id="login-remember" checked> Remember credentials for automatic session renewal
+      </label>
+      <p id="login-error" class="error-text" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="btn-login-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="btn-login-submit">Sign In</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: ADD NEW HOUSEHOLD USER -->
+  <dialog id="add-user-dialog" closedby="any" aria-labelledby="add-user-dialog-title">
+    <h1 id="add-user-dialog-title">Add Speediance User Profile</h1>
+    <p class="muted">Add another household member so anyone can switch profiles on the Gym Display.</p>
+    <form id="add-user-form" class="form-stack">
+      <label class="field">
+        <span>Name</span>
+        <input type="text" id="new-user-name" required autofocus placeholder="e.g. Sam">
+      </label>
+      <label class="field">
+        <span>Speediance Email</span>
+        <input type="email" id="new-user-email" required autocomplete="username">
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input type="password" id="new-user-password" required autocomplete="current-password">
+      </label>
+      <div class="two-col-inline">
+        <label class="field">
+          <span>Unit</span>
+          <select id="new-user-unit">
+            <option value="kg">Kilograms (kg)</option>
+            <option value="lbs">Pounds (lbs)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Client Slot</span>
+          <select id="new-user-slot">
+            <option value="nano">nano (safe)</option>
+            <option value="bike">bike (safe)</option>
+          </select>
+        </label>
+      </div>
+      <p id="add-user-error" class="error-text" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="btn-add-user-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="btn-add-user-submit">Add &amp; Sign In</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: SCHEDULE WORKOUT -->
+  <dialog id="schedule-dialog" closedby="any" aria-labelledby="schedule-dialog-title">
+    <h1 id="schedule-dialog-title">Schedule Workout</h1>
+    <p class="muted">Date: <strong id="schedule-date-label"></strong></p>
+    <div id="schedule-existing-list" class="stack-list"></div>
+    <form id="schedule-form" class="form-stack">
+      <label class="field">
+        <span>Add Custom Workout</span>
+        <select id="schedule-workout-select" autofocus required></select>
+      </label>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="btn-schedule-cancel">Close</button>
+        <button type="submit" class="btn btn-primary">Schedule on Day</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: SESSION DETAIL TELEMETRY -->
+  <dialog id="session-dialog" closedby="any" aria-labelledby="session-dialog-title" class="dialog-wide">
+    <div class="dialog-header">
+      <h1 id="session-dialog-title">Session Telemetry</h1>
+      <button type="button" class="btn btn-ghost btn-sm" id="btn-session-close" aria-label="Close">✕</button>
+    </div>
+    <div id="session-detail-body" class="stack-list"></div>
+  </dialog>
+
+  <!-- MODAL: CONFIRM DELETE -->
+  <dialog id="confirm-dialog" closedby="any" aria-labelledby="confirm-dialog-title">
+    <h1 id="confirm-dialog-title">Delete custom workout?</h1>
+    <p id="confirm-dialog-msg" class="muted">This removes the workout template from your Speediance account.</p>
+    <form method="dialog" class="dialog-actions">
+      <button value="cancel" class="btn btn-secondary" autofocus>Cancel</button>
+      <button value="confirm" class="btn btn-danger">Delete</button>
+    </form>
+  </dialog>
+
+  <script src="./static/app.js"></script>
+</body>
+</html>

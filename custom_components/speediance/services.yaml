@@ -1,0 +1,163 @@
+create_workout:
+  name: Create custom workout
+  description: Create a new custom workout on your Speediance account so it appears on your Gym Monster.
+  fields:
+    name:
+      name: Workout name
+      description: Name of the custom workout.
+      required: true
+      example: "Upper Body Push"
+      selector:
+        text:
+    exercises:
+      name: Exercises
+      description: List of exercises with group_id and sets (reps, weight in account units, mode 1-4, rest in seconds).
+      required: true
+      example:
+        - group_id: 123456
+          sets:
+            - reps: 10
+              weight: 20
+              mode: 1
+              rest: 60
+      selector:
+        object:
+
+update_workout:
+  name: Update custom workout
+  description: Update an existing custom workout template on your Speediance account.
+  fields:
+    template_id:
+      name: Template ID
+      description: Numeric template ID to update.
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+    name:
+      name: Workout name
+      required: true
+      selector:
+        text:
+    exercises:
+      name: Exercises
+      required: true
+      selector:
+        object:
+
+delete_workout:
+  name: Delete custom workout
+  description: Delete a custom workout template from your Speediance account.
+  fields:
+    template_id:
+      name: Template ID
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+
+schedule_workout:
+  name: Schedule workout
+  description: Schedule a custom workout template on your Speediance training calendar.
+  fields:
+    date:
+      name: Date
+      description: Date in YYYY-MM-DD format (today or later in your local timezone).
+      required: true
+      example: "2026-12-30"
+      selector:
+        date:
+    template_code:
+      name: Template code
+      description: Template code of the custom workout to schedule.
+      required: true
+      selector:
+        text:
+
+unschedule_workout:
+  name: Unschedule workout
+  description: Remove a scheduled workout from a calendar day.
+  fields:
+    date:
+      name: Date
+      required: true
+      selector:
+        date:
+    template_code:
+      name: Template code
+      required: true
+      selector:
+        text:
+
+list_workouts:
+  name: List custom workouts
+  description: Return all custom workouts saved on your Speediance account.
+
+search_exercises:
+  name: Search exercise library
+  description: Search the Speediance exercise catalog by name, category, or muscle group.
+  fields:
+    query:
+      name: Search query
+      example: "bench press"
+      selector:
+        text:
+    category:
+      name: Category filter
+      selector:
+        text:
+    limit:
+      name: Max results
+      default: 25
+      selector:
+        number:
+          min: 1
+          max: 100
+
+get_history:
+  name: Get training history
+  description: Fetch completed Speediance training sessions for a date range.
+  fields:
+    days:
+      name: Days back
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 365
+    start_date:
+      name: Start date (optional)
+      selector:
+        date:
+    end_date:
+      name: End date (optional)
+      selector:
+        date:
+
+get_session_detail:
+  name: Get session detail
+  description: Fetch per-set resistance, reps, watts, speed, and ROM telemetry for a completed session.
+  fields:
+    training_id:
+      name: Training ID
+      required: true
+      selector:
+        text:
+    training_type:
+      name: Training type
+      default: custom
+      selector:
+        select:
+          options:
+            - custom
+            - course
+            - ai
+            - free
+            - free_detail
+            - manual
+
+sync_now:
+  name: Sync now
+  description: Immediately refresh all Speediance sensors and calendar events.
